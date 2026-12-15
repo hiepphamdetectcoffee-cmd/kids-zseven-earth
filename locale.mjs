@@ -161,7 +161,7 @@ export function initLanguage(onChange) {
   function update() {
     const english = language === "en";
     document.documentElement.lang = language;
-    document.title = translate("我的迷你地球");
+    document.title = `${translate("我的迷你地球")} · Hiep Pham`;
     button.lang = english ? "vi" : "en";
     button.textContent = english ? "VI" : "EN";
     button.setAttribute("aria-label", english ? "Chuyển sang tiếng Việt" : "Switch to English");
