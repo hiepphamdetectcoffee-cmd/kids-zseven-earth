@@ -206,14 +206,16 @@ export function localizeCanvas(context) {
               : (m.actualBoundingBoxLeft ?? 0) + (m.actualBoundingBoxRight ?? 0);
             return Math.max(m.width, ink);
           };
-          const limit = width(source);
           const size = Number(px[1]);
+          const limit = [...source].length * size;
+          const minScale = 0.6;
           let scale = 1;
-          for (let i = 0; limit > 0 && i < 4; i++) {
+          for (let i = 0; limit > 0 && scale > minScale && i < 4; i++) {
             const current = width(text);
             if (current <= limit) break;
-            scale *= 0.99 * limit / current;
-            this.font = font.replace(px[0], `${Math.floor(size * scale * 100) / 100}px`);
+            const fittedSize = Math.max(size * minScale, Math.floor(size * scale * 0.99 * limit / current * 100) / 100);
+            scale = fittedSize / size;
+            this.font = font.replace(px[0], `${fittedSize}px`);
           }
           fitted = { font: this.font, scale };
           if (fits.size >= 512) fits.clear();

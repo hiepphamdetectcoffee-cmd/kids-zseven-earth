@@ -6,7 +6,7 @@ const han = /\p{Script=Han}/u;
 const wasm = await readFile(new URL("./earth.wasm", import.meta.url));
 const { instance: { exports: engine } } = await WebAssembly.instantiate(wasm);
 
-function mockTextContext() {
+function mockTextContext(cjkAdvance = 1) {
   return {
     canvas: [],
     font: "bold 30px sans-serif",
@@ -14,7 +14,7 @@ function mockTextContext() {
     textAlign: "center",
     measureText(value) {
       const size = parseFloat(this.font.match(/([\d.]+)px/)[1]);
-      return { width: [...value].reduce((units, char) => units + (han.test(char) ? 1 : 0.6), 0) * size };
+      return { width: [...value].reduce((units, char) => units + (han.test(char) ? cjkAdvance : 0.6), 0) * size };
     },
     fillText(value) {
       this.canvas.push({ value, font: this.font, lineWidth: this.lineWidth, width: this.measureText(value).width });
@@ -90,19 +90,19 @@ for (const language of ["vi", "en"]) {
     }
   });
 
-  test(`fits translated glyphs within native label bounds in ${language}`, async () => {
+  test(`fits translated glyphs to the original layout without dropping below 60% in ${language}`, async () => {
     const { localizeCanvas, localizedDraw } = await import(`./locale.mjs?${language}`);
     const context = mockTextContext();
     const original = context.font;
     const label = "自然图鉴";
-    const width = context.measureText(label).width;
+    const width = [...label].length * 30;
     const rows = scene(["Play"]).draw.filter(cmd => cmd[0] === 1 && cmd[1] === 187);
-    const originalLineWidths = rows.map(cmd => context.measureText(cmd[6]).width);
+    const originalLineWidths = rows.map(cmd => [...cmd[6]].length * 30);
     localizeCanvas(context);
     context.fillText(label, 200, 100);
     context.strokeText(label, 200, 100);
     for (const draw of context.canvas) {
-      assert.ok(draw.width <= width, JSON.stringify(draw));
+      assert.ok(draw.width <= width || draw.font === "bold 18px sans-serif", JSON.stringify(draw));
       assert.notEqual(draw.font, original);
     }
     assert.equal(context.font, original);
@@ -112,9 +112,22 @@ for (const language of ["vi", "en"]) {
     assert.equal(translated.length, rows.length);
     translated.forEach((cmd, i) => {
       context.fillText(cmd[6], cmd[1], cmd[2]);
-      assert.ok(context.canvas[i].width <= originalLineWidths[i]);
+      assert.ok(context.canvas[i].width <= originalLineWidths[i] || context.canvas[i].font === "bold 18px sans-serif");
       assert.doesNotMatch(context.canvas[i].value, han);
     });
+  });
+
+  test(`ignores narrow missing-CJK glyphs when sizing labels in ${language}`, async () => {
+    const { localizeCanvas } = await import(`./locale.mjs?${language}`);
+    const context = mockTextContext(0.2);
+    assert.equal(context.measureText("首页").width, 12);
+    localizeCanvas(context);
+    context.fillText("首页", 100, 50);
+    context.strokeText({ source: "首页", text: "An intentionally long label" }, 100, 50);
+    assert.equal(context.canvas[0].value, language === "vi" ? "Trang chủ" : "Home");
+    assert.ok(parseFloat(context.canvas[0].font.match(/([\d.]+)px/)[1]) >= 18);
+    assert.equal(context.canvas[1].font, "bold 18px sans-serif");
+    assert.equal(context.font, "bold 30px sans-serif");
   });
 
   test(`paints the localized home logo in ${language} only for the logo sprite`, async () => {
