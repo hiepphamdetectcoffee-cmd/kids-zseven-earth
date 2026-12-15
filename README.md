@@ -11,8 +11,8 @@ game. The language and progress are saved locally in the browser.
 
 There are no dependencies or external requests. The browser fetches each
 audio clip in full for Web Audio decoding, so HTTP Range support is not
-needed. The original voice recordings and Chinese lettering baked into
-the artwork are unchanged.
+needed. The original voice recordings and artwork files are unchanged.
+The game draws a localized title in place of the original home-screen logo.
 
 ## Upstream
 

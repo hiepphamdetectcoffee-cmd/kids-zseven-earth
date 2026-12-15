@@ -116,4 +116,29 @@ for (const language of ["vi", "en"]) {
       assert.doesNotMatch(context.canvas[i].value, han);
     });
   });
+
+  test(`paints the localized home logo in ${language} only for the logo sprite`, async () => {
+    const { localizeLogo } = await import(`./locale.mjs?${language}`);
+    const atlas = JSON.parse(await readFile(new URL("./art/images.json", import.meta.url)));
+    const [file, sx, sy, sw, sh] = atlas[2];
+    const image = {};
+    const rendered = [];
+    const untouched = [];
+    const context = {
+      ...mockTextContext(),
+      drawImage(...args) { untouched.push(args); },
+      save() {}, restore() {}, translate() {}, scale() {},
+      strokeText() {},
+      fillText(text) { rendered.push(text); },
+      createLinearGradient() { return { addColorStop() {} }; },
+    };
+    localizeLogo(context, { [file]: image }, atlas[2]);
+    const sprite = scene().draw.find(command => command[0] === 2 && command[5] === 2);
+    const dest = sprite.slice(1, 5);
+    context.drawImage(image, sx, sy, sw, sh, ...dest);
+    context.drawImage(image, sx, sy + 1, sw, sh, ...dest);
+    context.drawImage({}, sx, sy, sw, sh, ...dest);
+    assert.equal(rendered.join(" "), language === "vi" ? "Trái Đất Tí Hon của Tôi" : "My Mini Earth");
+    assert.equal(untouched.length, 2);
+  });
 }

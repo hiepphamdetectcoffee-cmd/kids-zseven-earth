@@ -257,3 +257,73 @@ export function localizedDraw(draw) {
   }
   return result;
 }
+
+const logoPalettes = [
+  ["#fff09b", "#ffc634", "#ed800d"],
+  ["#fffde2", "#fff2cc", "#d8ae73"],
+  ["#edff8d", "#9cda2c", "#4da619"],
+];
+
+function logoLine(ctx, words, y, size) {
+  const font = px => `900 ${px}px "Arial Rounded MT Bold", "DejaVu Sans", sans-serif`;
+  const widths = () => words.map(([word]) => ctx.measureText(word).width);
+  ctx.font = font(size);
+  const gap = 13;
+  let advances = widths();
+  const total = () => advances.reduce((sum, width) => sum + width, gap * (words.length - 1));
+  if (total() > 532) {
+    size *= (532 - gap * (words.length - 1)) / (total() - gap * (words.length - 1));
+    ctx.font = font(size);
+    advances = widths();
+  }
+  let x = (568 - total()) / 2;
+  const parts = words.map(([word, palette], index) => {
+    const part = { word, x, palette };
+    x += advances[index] + gap;
+    return part;
+  });
+  for (const [color, width, offset] of [["#087f8a", 17, 7], ["#fff5c2", 17, -1], ["#193e2c", 12, 1]]) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    for (const part of parts) ctx.strokeText(part.word, part.x, y + offset);
+  }
+  for (const { word, x, palette } of parts) {
+    const gradient = ctx.createLinearGradient(0, y - size * 0.48, 0, y + size * 0.4);
+    logoPalettes[palette].forEach((color, i) => gradient.addColorStop(i / 2, color));
+    ctx.fillStyle = gradient;
+    ctx.fillText(word, x, y);
+  }
+}
+
+function drawLogo(ctx, x, y, width, height, english) {
+  ctx.save();
+  try {
+    ctx.translate(x, y);
+    ctx.scale(width / 568, height / 176);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    if (english) {
+      logoLine(ctx, [["My", 0], ["Mini", 1], ["Earth", 2]], 92, 90);
+    } else {
+      logoLine(ctx, [["Trái Đất", 0], ["Tí Hon", 1]], 48, 74);
+      logoLine(ctx, [["của Tôi", 2]], 124, 68);
+    }
+  } finally {
+    ctx.restore();
+  }
+}
+
+export function localizeLogo(context, images, sprite) {
+  const [file, sx, sy, sw, sh] = sprite;
+  const logo = images[file];
+  const original = context.drawImage;
+  context.drawImage = function (image, ...args) {
+    if (image === logo && args.length === 8 &&
+        args[0] === sx && args[1] === sy && args[2] === sw && args[3] === sh) {
+      drawLogo(this, args[4], args[5], args[6], args[7], language === "en");
+    } else {
+      original.call(this, image, ...args);
+    }
+  };
+}
