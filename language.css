@@ -14,3 +14,15 @@
   cursor: pointer;
   font: inherit;
 }
+
+#credit {
+  position: absolute;
+  bottom: 2%;
+  left: 1.2%;
+  padding: 0.15em 0.5em;
+  border-radius: 1em;
+  background: #fff4d6;
+  color: #22533d;
+  font-size: clamp(10px, 1vw, 13px);
+  pointer-events: none;
+}
