@@ -179,11 +179,53 @@ export function initLanguage(onChange) {
 }
 
 export function localizeCanvas(context) {
-  for (const method of ["fillText", "strokeText", "measureText"]) {
+  const measure = context.measureText;
+  const localizedText = label => typeof label === "string" ? translate(label) : label.text;
+  const fits = new Map();
+  context.measureText = function (label) {
+    return measure.call(this, localizedText(label));
+  };
+  for (const method of ["fillText", "strokeText"]) {
     const original = context[method];
-    context[method] = function (source, ...args) {
-      if (args.length === 3 && args[2] === undefined) args.pop();
-      return original.call(this, translate(source), ...args);
+    context[method] = function (label, ...args) {
+      const source = typeof label === "string" ? label : label.source;
+      const text = localizedText(label);
+      const font = this.font;
+      const px = /([\d.]+)px/.exec(font);
+      if (text === source || !px) return original.call(this, text, ...args);
+
+      const key = JSON.stringify([font, this.textAlign, source, text]);
+      let fitted = fits.get(key);
+      const lineWidth = this.lineWidth;
+      try {
+        if (!fitted) {
+          const width = value => {
+            const m = measure.call(this, value);
+            const ink = this.textAlign === "center"
+              ? 2 * Math.max(m.actualBoundingBoxLeft ?? 0, m.actualBoundingBoxRight ?? 0)
+              : (m.actualBoundingBoxLeft ?? 0) + (m.actualBoundingBoxRight ?? 0);
+            return Math.max(m.width, ink);
+          };
+          const limit = width(source);
+          const size = Number(px[1]);
+          let scale = 1;
+          for (let i = 0; limit > 0 && i < 4; i++) {
+            const current = width(text);
+            if (current <= limit) break;
+            scale *= 0.99 * limit / current;
+            this.font = font.replace(px[0], `${Math.floor(size * scale * 100) / 100}px`);
+          }
+          fitted = { font: this.font, scale };
+          if (fits.size >= 512) fits.clear();
+          fits.set(key, fitted);
+        }
+        this.font = fitted.font;
+        if (method === "strokeText") this.lineWidth *= fitted.scale;
+        return original.call(this, text, ...args);
+      } finally {
+        this.font = font;
+        this.lineWidth = lineWidth;
+      }
     };
   }
   return context;
@@ -200,24 +242,18 @@ export function localizedDraw(draw) {
       const localized = translate(source);
       if (localized !== source) {
         const breaks = [...localized.matchAll(/ /g)].map(match => match.index);
-        const split = breaks.reduce((best, position) =>
-          Math.abs(position - localized.length / 2) < Math.abs(best - localized.length / 2) ? position : best);
-        result.push([...first.slice(0, 6), localized.slice(0, split)],
-          [...second.slice(0, 6), localized.slice(split + 1)]);
-        i++;
-        continue;
+        if (breaks.length) {
+          const ratio = first[6].length / source.length;
+          const split = breaks.reduce((best, position) =>
+            Math.abs(position - localized.length * ratio) < Math.abs(best - localized.length * ratio) ? position : best);
+          result.push([...first.slice(0, 6), { source: first[6], text: localized.slice(0, split) }],
+            [...second.slice(0, 6), { source: second[6], text: localized.slice(split + 1) }]);
+          i++;
+          continue;
+        }
       }
     }
     result.push(first);
   }
   return result;
-}
-
-export function textWidth(x, y) {
-  if (y === 59 && x > 90 && x < 145) return 86;
-  if (x === 187) return 302;
-  if (x === 640 && y > 350 && y < 570) return 576;
-  if (y === 675) return 112;
-  if (x === 1110) return 205;
-  return undefined;
 }

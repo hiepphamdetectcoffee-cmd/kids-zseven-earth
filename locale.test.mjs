@@ -6,6 +6,26 @@ const han = /\p{Script=Han}/u;
 const wasm = await readFile(new URL("./earth.wasm", import.meta.url));
 const { instance: { exports: engine } } = await WebAssembly.instantiate(wasm);
 
+function mockTextContext() {
+  return {
+    canvas: [],
+    font: "bold 30px sans-serif",
+    lineWidth: 4,
+    textAlign: "center",
+    measureText(value) {
+      const size = parseFloat(this.font.match(/([\d.]+)px/)[1]);
+      return { width: [...value].reduce((units, char) => units + (han.test(char) ? 1 : 0.6), 0) * size };
+    },
+    fillText(value) {
+      this.canvas.push({ value, font: this.font, lineWidth: this.lineWidth, width: this.measureText(value).width });
+      return value;
+    },
+    strokeText(value) {
+      return this.fillText(value);
+    },
+  };
+}
+
 function scene(actions = [], save = "") {
   const encoded = new TextEncoder().encode(save);
   const ptr = engine.me_alloc(encoded.length);
@@ -68,5 +88,32 @@ for (const language of ["vi", "en"]) {
       }
       if (frame.guide) assert.doesNotMatch(translate(frame.guide.join("")), han);
     }
+  });
+
+  test(`fits translated glyphs within native label bounds in ${language}`, async () => {
+    const { localizeCanvas, localizedDraw } = await import(`./locale.mjs?${language}`);
+    const context = mockTextContext();
+    const original = context.font;
+    const label = "自然图鉴";
+    const width = context.measureText(label).width;
+    const rows = scene(["Play"]).draw.filter(cmd => cmd[0] === 1 && cmd[1] === 187);
+    const originalLineWidths = rows.map(cmd => context.measureText(cmd[6]).width);
+    localizeCanvas(context);
+    context.fillText(label, 200, 100);
+    context.strokeText(label, 200, 100);
+    for (const draw of context.canvas) {
+      assert.ok(draw.width <= width, JSON.stringify(draw));
+      assert.notEqual(draw.font, original);
+    }
+    assert.equal(context.font, original);
+    assert.equal(context.lineWidth, 4);
+    context.canvas.length = 0;
+    const translated = localizedDraw(rows);
+    assert.equal(translated.length, rows.length);
+    translated.forEach((cmd, i) => {
+      context.fillText(cmd[6], cmd[1], cmd[2]);
+      assert.ok(context.canvas[i].width <= originalLineWidths[i]);
+      assert.doesNotMatch(context.canvas[i].value, han);
+    });
   });
 }
