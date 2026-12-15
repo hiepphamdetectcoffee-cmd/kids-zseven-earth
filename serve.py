@@ -25,11 +25,14 @@ class GameHandler(SimpleHTTPRequestHandler):
     def allows_asset(self):
         if self.headers.get("Sec-Fetch-Dest", "").lower() in {"document", "iframe", "frame"}:
             return False
-        host = self.headers.get("Host", "").lower()
+        hosts = {
+            self.headers.get("Host", "").strip().lower(),
+            self.headers.get("X-Forwarded-Host", "").split(",", 1)[0].strip().lower(),
+        } - {""}
         sources = [value for name in ("Origin", "Referer") for value in self.headers.get_all(name, [])]
         try:
-            return bool(host and sources) and all(
-                source.scheme in {"http", "https"} and source.netloc.lower() == host
+            return bool(hosts and sources) and all(
+                source.scheme in {"http", "https"} and source.netloc.lower() in hosts
                 for source in map(urlsplit, sources)
             )
         except ValueError:

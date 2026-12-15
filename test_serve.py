@@ -77,6 +77,17 @@ class GameServerTest(unittest.TestCase):
         self.assertEqual(headers["Content-Disposition"], "inline")
         self.assertEqual(headers["Cache-Control"], "no-store")
 
+    def test_accepts_only_the_first_forwarded_host_for_asset_subresources(self):
+        headers = {"X-Forwarded-Host": "Preview.example, later.example"}
+        for extra, status in (
+            ({"Origin": "https://preview.example", "Referer": "https://preview.example/"}, 200),
+            ({"Referer": "https://later.example/"}, 403),
+            ({"Referer": "https://preview.example/", "Sec-Fetch-Dest": "document"}, 403),
+            ({}, 403),
+        ):
+            with self.subTest(extra=extra):
+                self.assertEqual(self.request("GET", "/art/images.json", {**headers, **extra})[0], status)
+
     def test_audio_byte_ranges(self):
         original = Path(__file__).with_name("audio").joinpath("1.mp3").read_bytes()
         for value, start, end in (
