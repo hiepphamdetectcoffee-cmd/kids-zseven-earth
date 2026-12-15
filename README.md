@@ -1,2 +1,28 @@
-# kids-zseven-earth
-Copy of ZSeven's "My Mini Earth" (我的迷你地球) kids gardening game, with local assets and EN-VN localization (default VN)
+# My Mini Earth
+
+My Mini Earth (我的迷你地球) is a small gardening game: water seven garden
+plots, grow plants, and discover twelve nature cards.
+
+## Play locally
+
+Run `python3 serve.py` and open <http://127.0.0.1:8000/>. Vietnamese is the
+default; the **EN / VI** button switches languages without restarting the
+game. The language and progress are saved locally in the browser.
+
+There are no dependencies or external requests. The browser fetches each
+audio clip in full for Web Audio decoding, so HTTP Range support is not
+needed. The original voice recordings and Chinese lettering baked into
+the artwork are unchanged.
+
+## Upstream
+
+Source: [the official My Mini Earth page](https://kids.zseven.cn/earth/),
+its [offline browser build](https://kids.zseven.cn/earth/offline.html),
+and the [original web player](https://oss.zseven.cn/my-mini-earth/index.html).
+The game uses the offline JavaScript runtime (no telemetry) and the original
+WASM, sprite art, icon, and audio. Localization is applied in the browser;
+the WASM and media are unmodified.
+
+No upstream license or permission to redistribute or adapt the game was
+found. This checkout is for local evaluation; do not publish it without
+permission from the rights holder.
