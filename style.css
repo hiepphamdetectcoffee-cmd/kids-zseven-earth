@@ -1,0 +1,21 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
+[hidden] { display: none !important }
+html,body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; font: 700 16px/1.45 "PingFang SC", "Microsoft YaHei", sans-serif; color: #22533d }
+body { display: grid; place-items: center; background: #9bdef7; isolation: isolate }
+body::before { content: ""; position: fixed; inset: -44px; z-index: -1; background: url(./art/meadow.webp) center/cover; filter: blur(28px) }
+body[data-night]::before { background-image: url(./art/sky.webp) }
+#stage { position: relative; width: min(100vw, 202dvh); height: min(100dvh, 65vw); touch-action: none; user-select: none; -webkit-user-select: none }
+#play,#keys,#loading { display: block; position: absolute; inset: 0; width: 100%; height: 100% }
+#play { cursor: default; touch-action: none }
+#keys { pointer-events: none }
+#keys button { position: absolute; opacity: 0; border: 0; padding:0; color: transparent; background: transparent; pointer-events: none }
+#keys button:focus-visible { outline: 4px solid white; outline-offset: -4px; border: 3px dashed #1a8255; opacity: 1; border-radius: 24px }
+#loading { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; font-size:clamp(13px,1.8vw,25px); background: url(./art/meadow.webp) center/cover }
+#loading img { width: min(21%,215px); animation: float 1.9s ease-in-out infinite }
+@keyframes float { 50% { transform: translateY(-6%) rotate(3deg) } }
+#web-settings { position: absolute; bottom: 3%; left: 50%; transform: translateX(-50%) }
+#retry,#full { cursor:pointer; font: inherit; font-size:clamp(12px,min(1.8vw,2.3vh),17px); color:#26533e; background: #fff4d6; border:2px solid #aa7748; border-radius: 45px; padding: 4px 20px; box-shadow: 0 2px 1px #784018 }
+#notice { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background:#214b40; color:#fffbe9; padding: 8px 22px; border-radius:25px; white-space:nowrap }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+@media (max-aspect-ratio: 3/2) { #stage { box-shadow: 0 9px 40px #113c592b } }
+@media (prefers-reduced-motion: reduce) { #loading img { animation:none } }

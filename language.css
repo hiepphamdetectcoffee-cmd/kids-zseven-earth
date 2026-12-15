@@ -1,0 +1,16 @@
+#language {
+  position: absolute;
+  right: 1.2%;
+  bottom: 2%;
+  z-index: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.6em;
+  border: 2px solid #aa7748;
+  border-radius: 24px;
+  background: #fff4d6;
+  color: #22533d;
+  box-shadow: 0 2px #784018;
+  cursor: pointer;
+  font: inherit;
+}
