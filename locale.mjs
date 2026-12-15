@@ -53,6 +53,8 @@ const catalog = new Map([
   ["块草地", "Ô cỏ", "Grass Plot"],
   ["种子住进泥土里啦，", "Hạt giống đã nằm trong đất.", "The seed is in the soil."],
   ["下一场雨吧！", "Gọi mưa nào!", "Let’s make it rain!"],
+  ["小树喝过水了，", "Cây non đã uống nước.", "The sapling had a drink."],
+  ["再晒晒太阳吧！", "Cho cây tắm nắng thêm nhé!", "Give it a little more sunshine!"],
   ["唤醒小树苗", "Đánh thức cây non", "Wake a Sapling"],
   ["给泥土浇水，种下树苗", "Tưới đất rồi trồng cây non", "Water the soil and plant a sapling"],
   ["给小鸟一个家", "Cho chim một mái nhà", "Give a Bird a Home"],
@@ -124,6 +126,7 @@ const paragraphs = [
   ["再种一丛花，给小兔一片花园。", "Trồng thêm một bụi hoa cho thỏ con có vườn.", "Plant more flowers to give the rabbit a garden."],
   ["种子住进泥土里啦，下一场雨吧！", "Hạt giống đã nằm trong đất. Gọi mưa nào!", "The seed is in the soil. Let’s make it rain!"],
   ["蒲公英的小伞，乘着风去旅行啦！", "Những chiếc dù bồ công anh cưỡi gió đi xa!", "The dandelion parachutes are off on the wind!"],
+  ["小树喝过水了，再晒晒太阳吧！", "Cây non đã uống nước. Cho cây tắm nắng thêm nhé!", "The sapling had a drink. Give it a little more sunshine!"],
   ["小树喝过水了，点一下工具，或把它拖到草地上。", "Cây non đã uống nước. Chạm hoặc kéo dụng cụ vào ô cỏ.", "The sapling had a drink. Tap a tool or drag it onto a plot."],
 ];
 for (const [source, vi, en] of paragraphs) catalog.set(source, [vi, en]);

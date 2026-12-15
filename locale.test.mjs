@@ -12,13 +12,17 @@ function scene(actions = [], save = "") {
   new Uint8Array(engine.memory.buffer, ptr, encoded.length).set(encoded);
   const session = engine.me_new(ptr, encoded.length, 42);
   engine.me_free(ptr, encoded.length);
+  let controls = [];
   function frame() {
     const start = engine.me_frame(session, 0, 0);
-    return JSON.parse(new TextDecoder().decode(new Uint8Array(engine.memory.buffer, start, engine.me_len(session))));
+    const snapshot = JSON.parse(new TextDecoder().decode(new Uint8Array(engine.memory.buffer, start, engine.me_len(session))));
+    controls = snapshot.controls ?? controls;
+    return snapshot;
   }
   try {
     for (const key of actions) {
-      const control = frame().controls?.find(button => button.key === key);
+      frame();
+      const control = controls.find(button => button.key === key);
       assert.ok(control, `Missing engine control ${key}`);
       const [x, y, w, h] = control.rect;
       engine.me_touch(session, 0, x + w / 2, y + h / 2);
@@ -38,9 +42,11 @@ for (const language of ["vi", "en"]) {
       plants: Array(7).fill("Empty"), water: 3, showers: 1, night: false,
       discoveries: 4095, planted: false, effects: true, music: true, voice: true, muted: false,
     });
+    const sunHint = scene(["Play", "Cloud", "Plant(0)", "Plant(0)"]);
+    assert.equal(sunHint.guide?.join(""), "小树喝过水了，再晒晒太阳吧！");
     const frames = [
       scene(), scene(["Play"]), scene(["Play", "Cloud"]), scene(["Play", "DayNight"]),
-      scene(["Play", "Tool(Tree)"]), scene(["Wishes"]), scene(["Settings"]),
+      scene(["Play", "Tool(Tree)"]), sunHint, scene(["Wishes"]), scene(["Settings"]),
       scene(["Settings", "Reset"]), scene(["Book"]),
       ...Array.from({ length: 12 }, (_, i) => scene(["Book", `Card(${i})`], save)),
     ];
